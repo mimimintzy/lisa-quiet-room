@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f0e9">
+  <title>The Quiet Room — a little paper hunt</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #322e36;
+      --muted: #827984;
+      --rose: #ce7894;
+      --rose-deep: #a85270;
+      --paper: #fffdf9;
+      --line: #eee5e2;
+      --shadow: 0 18px 55px #3d293019;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 0%, #fffaf7 0, transparent 55%),
+        #f7f0e9;
+      color: var(--ink);
+      font: 15px/1.5 "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      transition: background .8s, color .8s;
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid #d783a2; outline-offset: 3px; }
+
+    .shell { max-width: 1440px; margin: auto; padding: 27px 38px 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #e8d8dc; border-radius: 12px; color: var(--rose-deep); background: #fff9f8; font-size: 19px; }
+    .session-label { color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+    .layout { display: grid; grid-template-columns: minmax(205px, 250px) minmax(420px, 1fr) minmax(215px, 270px); gap: 22px; align-items: stretch; }
+    .panel { border: 1px solid #eee5e2; border-radius: 19px; background: #fffdfae8; box-shadow: var(--shadow); }
+
+    .journal { padding: 25px 22px; }
+    .eyebrow { color: var(--rose-deep); font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 8px 0 4px; font: 500 26px/1.17 Georgia, serif; letter-spacing: -.025em; }
+    .journal-intro { margin: 0 0 24px; color: var(--muted); font-size: 13px; }
+    .progress-copy { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
+    .progress-copy strong { color: var(--ink); font-size: 12px; }
+    .progress-track { height: 5px; overflow: hidden; border-radius: 9px; background: #f0e9e7; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d68ba4, #aa5976); transition: width .45s ease; }
+    .paper-list { display: grid; gap: 8px; margin: 19px 0 0; padding: 0; list-style: none; }
+    .paper-item { display: flex; align-items: center; gap: 10px; min-height: 35px; color: #a39aa0; font-size: 12px; }
+    .paper-icon { display: grid; width: 25px; height: 29px; flex: 0 0 25px; place-items: center; border: 1px solid #eee8e4; border-radius: 5px; background: #fff; color: #c8bfc1; font-size: 11px; }
+    .paper-item.found { color: #5b515b; }
+    .paper-item.found .paper-icon { border-color: #ebcdd7; background: #fff4f6; color: var(--rose-deep); }
+    .hint-card { margin-top: 23px; padding: 14px; border: 1px solid #f1e7e5; border-radius: 12px; background: #fcf7f5; }
+    .hint-title { margin-bottom: 5px; color: #8d6674; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .hint-copy { min-height: 42px; margin: 0; color: #766b74; font: italic 13px/1.5 Georgia, serif; }
+
+    .center { min-width: 0; }
+    .room-heading { display: flex; align-items: end; justify-content: space-between; margin: 3px 4px 13px; }
+    .room-heading h2 { margin: 0; font: 500 22px Georgia, serif; }
+    .room-heading span { color: var(--muted); font-size: 11px; }
+    .room { position: relative; min-height: 590px; overflow: hidden; isolation: isolate; perspective: 1000px; transform-style: preserve-3d; border: 1px solid #e8dcd7; border-radius: 20px; background: #e6d3c7; box-shadow: var(--shadow); transition: filter .8s, border-color .8s; }
+    .wall { position: absolute; inset: 0 0 25%; overflow: hidden; transform: translateZ(-28px) scale(1.035); transform-origin: center; background: linear-gradient(90deg, #f1dfd7, #f5e7df 45%, #eddbd2); }
+    .wall::before { position: absolute; inset: 0; content: ""; opacity: .35; background-image: radial-gradient(#b98e8d 0.6px, transparent .7px); background-size: 13px 13px; }
+    .wall::after { position: absolute; right: 0; bottom: 0; left: 0; height: 9px; content: ""; background: #d7b9aa; box-shadow: 0 5px 0 #cba796; }
+    .side-wall { position: absolute; z-index: 1; top: 0; right: 0; bottom: 25%; width: 12%; transform: rotateY(-12deg); transform-origin: right center; background: linear-gradient(90deg, #e4cec3, #d6bdae); clip-path: polygon(28% 0,100% 5%,100% 100%,0 100%); box-shadow: inset 8px 0 15px #8f6c6020; }
+    .floor { position: absolute; right: 0; bottom: 0; left: 0; height: 26%; transform: rotateX(7deg) translateZ(-8px); transform-origin: center bottom; clip-path: polygon(13% 0,87% 0,100% 100%,0 100%); background: repeating-linear-gradient(90deg, #bf957d 0 2px, #c99e86 2px 115px); }
+    .rug { position: absolute; bottom: 4%; left: 23%; width: 55%; height: 18%; transform: perspective(200px) rotateX(7deg) translateZ(12px); border: 1px solid #b77c7c; border-radius: 50%; background: #d89c9e; opacity: .72; box-shadow: 0 12px 12px #65493d32; }
+    .window { position: absolute; top: 8%; left: 7%; width: 25%; height: 34%; transform: translateZ(7px); border: 8px solid #fbf3eb; border-radius: 4px; background: linear-gradient(#b8c5c6 0 55%, #9daea6 55%); box-shadow: 0 8px 15px #765e5430; }
+    .window::before, .window::after { position: absolute; content: ""; background: #fbf3eb; }
+    .window::before { top: 0; bottom: 0; left: 48%; width: 6px; }
+    .window::after { top: 54%; right: 0; left: 0; height: 6px; }
+    .sun { position: absolute; top: 15%; left: 15%; width: 31px; height: 31px; border-radius: 50%; background: #f8e6bb; box-shadow: 0 0 30px #fff3cc; }
+    .frame { position: absolute; top: 13%; right: 12%; width: 19%; height: 23%; transform: translateZ(11px); padding: 8px; border: 5px solid #b58b70; background: #fff9f1; box-shadow: 0 10px 15px #765e5433; }
+    .frame-inner { display: grid; width: 100%; height: 100%; place-items: center; border: 1px solid #e5d8ce; color: #bd9a8b; font: 18px Georgia, serif; }
+    .lamp { position: absolute; top: 20%; left: 39%; width: 8%; height: 15%; transform: translateZ(15px); }
+    .lamp::before { position: absolute; top: 0; left: 0; width: 100%; height: 55%; content: ""; clip-path: polygon(20% 0,80% 0,100% 100%,0 100%); background: #d5ad76; }
+    .lamp::after { position: absolute; top: 50%; left: 46%; width: 5px; height: 60%; content: ""; background: #956f58; box-shadow: 14px 43px 0 7px #956f58; }
+    .plant { position: absolute; right: 5%; bottom: 22%; width: 12%; height: 31%; transform: translateZ(36px); filter: drop-shadow(0 8px 5px #5943392e); }
+    .plant-pot { position: absolute; right: 10%; bottom: 0; left: 10%; height: 33%; border-radius: 4px 4px 15px 15px; background: #bd7d6d; }
+    .leaf { position: absolute; bottom: 26%; left: 40%; width: 26%; height: 58%; transform: rotate(-15deg); transform-origin: bottom; border-radius: 100% 0 100% 0; background: #718875; }
+    .leaf:nth-child(2) { left: 18%; transform: rotate(-48deg) scale(.8); background: #809881; }
+    .leaf:nth-child(3) { left: 55%; transform: rotate(25deg) scale(.86); background: #627d6b; }
+    .leaf:nth-child(4) { left: 32%; transform: rotate(8deg) scale(.75); background: #91a18a; }
+    .clock { position: absolute; top: 9%; right: 39%; display: grid; width: 51px; height: 51px; transform: translateZ(12px); place-items: center; border: 4px solid #fff9ef; border-radius: 50%; background: #f8f0e5; color: #74655e; font-size: 9px; box-shadow: 0 5px 10px #765e5438; }
+    .couch { position: absolute; bottom: 18%; left: 11%; width: 37%; height: 24%; transform: translateZ(24px); border-radius: 20px 20px 8px 8px; background: linear-gradient(135deg,#c98988,#a96568); box-shadow: inset 0 -12px #a96568, 0 18px 15px -8px #61423870; }
+    .couch::before { position: absolute; top: 22%; right: 10%; left: 10%; height: 48%; content: ""; border-radius: 12px; background: #ca8986; }
+    .couch::after { position: absolute; top: 15%; left: -7%; width: 16%; height: 74%; content: ""; border-radius: 12px 0 0 12px; background: #b87978; box-shadow: 240px 0 #b87978; }
+    .cushion { position: absolute; z-index: 1; bottom: 30%; left: 23%; width: 14%; height: 12%; transform: rotate(-9deg) translateZ(31px); border-radius: 8px; background: #f0d7ca; box-shadow: 0 8px 9px #63463d40; }
+    .desk { position: absolute; right: 13%; bottom: 18%; width: 33%; height: 7%; transform: translateZ(30px); border-radius: 4px; background: linear-gradient(#956b57,#76513f); box-shadow: 4px 9px 0 -3px #714c40, 0 17px 15px -8px #61423888; }
+    .desk::before { position: absolute; top: 90%; right: 9%; left: 9%; height: 84px; content: ""; border-right: 7px solid #795546; border-left: 7px solid #795546; }
+    .desk-book { position: absolute; z-index: 1; right: 22%; bottom: 26%; width: 13%; height: 4%; transform: rotate(-3deg) translateZ(38px); background: #eee3cf; box-shadow: 0 -3px #b78379, 0 7px 8px #49372e4a; }
+    .mirror { position: absolute; z-index: 1; top: 16%; right: 17%; width: 11%; height: 23%; transform: translateZ(5px); border: 5px solid #b58b70; border-radius: 50% 50% 5px 5px; background: linear-gradient(135deg,#d9e2dd,#bac7c2 48%,#e9d8d1); opacity: .7; box-shadow: 0 7px 12px #765e5430; }
+    .vent { position: absolute; z-index: 1; top: 46%; left: 19%; width: 16%; height: 4%; transform: translateZ(8px); border: 4px solid #a68d7e; border-radius: 3px; background: repeating-linear-gradient(#a68d7e 0 2px, #eadbd2 2px 5px); box-shadow: 0 6px 8px #765e5428; }
+    .door { position: absolute; z-index: 1; top: 33%; right: 4%; width: 10%; height: 47%; border: 6px solid #b89076; border-bottom: 0; border-radius: 4px 4px 0 0; background: #d6b5a1; }
+    .door::after { position: absolute; top: 53%; right: 10%; width: 6px; height: 6px; content: ""; border-radius: 50%; background: #9c765d; }
+    .shadow-figure { position: absolute; z-index: 2; right: 6%; bottom: 24%; width: 20%; height: 42%; opacity: 0; background: #322b38; clip-path: polygon(50% 0,70% 8%,67% 26%,84% 39%,100% 100%,0 100%,19% 39%,34% 26%,31% 8%); filter: blur(3px); transition: opacity .8s; }
+    .room-darkness { position: absolute; z-index: 3; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 47% 54%, transparent 20%, #17141e00 46%, #17141e00 100%); opacity: 0; transition: opacity 1s; }
+    .hotspot { position: absolute; z-index: 4; display: grid; min-width: 54px; min-height: 36px; place-items: center; padding: 5px 9px; border: 1px solid #fff9; border-radius: 999px; background: #fffaf0e8; color: #75545a; box-shadow: 0 3px 12px #39252a30; cursor: pointer; font-size: 11px; font-weight: 750; transition: transform .18s, opacity .35s, background .3s; }
+    .hotspot:hover { transform: translateY(-3px) scale(1.05); background: white; }
+    .hotspot.easy { animation: paper-glow 2.2s ease-in-out infinite; }
+    .hotspot.hidden { display: none; }
+    .hotspot.late { border-color: #a59aa9; background: #39333f; color: #f7e9ed; box-shadow: 0 0 18px #251d2b88; }
+    .hotspot.collected { display: none; }
+    @keyframes paper-glow { 50% { box-shadow: 0 3px 18px #f4e3a9c7; } }
+    .hotspot[data-spot="couch"] { bottom: 36%; left: 24%; }
+    .hotspot[data-spot="desk"] { right: 23%; bottom: 33%; }
+    .hotspot[data-spot="lamp"] { top: 31%; left: 40%; }
+    .hotspot[data-spot="plant"] { right: 7%; bottom: 34%; }
+    .hotspot[data-spot="clock"] { top: 9%; right: 40%; }
+    .hotspot[data-spot="mirror"] { top: 26%; right: 17%; }
+    .hotspot[data-spot="vent"] { top: 44%; left: 18%; }
+    .hotspot[data-spot="door"] { right: 4%; bottom: 30%; }
+    .hotspot[data-spot="frame"] { top: 12%; right: 12%; }
+    .hotspot[data-spot="shadow"] { right: 7%; bottom: 27%; }
+    .scene-caption { position: absolute; z-index: 5; right: 15px; bottom: 12px; left: 15px; display: flex; justify-content: space-between; color: #fff9f3; font-size: 10px; text-shadow: 0 1px 5px #33252c; pointer-events: none; }
+    @keyframes breathe { 50% { transform: translateZ(30px) scale(1.035); } }
+
+    .lisa-card { display: flex; flex-direction: column; align-items: center; padding: 23px 20px 20px; text-align: center; }
+    .portrait-wrap { display: grid; width: 158px; height: 190px; place-items: center; overflow: hidden; border: 1px solid #f2e7e4; border-radius: 90px 90px 22px 22px; background: #f7e8e4; }
+    .portrait-wrap svg { width: 158px; height: 190px; }
+    .portrait-wrap.hug { animation: hug-in .65s ease-out; box-shadow: inset 0 0 0 2px #f4b2c7; }
+    @keyframes hug-in { 50% { transform: scale(1.05); } }
+    .lisa-card h2 { margin: 15px 0 2px; font: 500 23px Georgia, serif; }
+    .lisa-sub { color: var(--muted); font-size: 11px; }
+    .speech { position: relative; width: 100%; margin: 23px 0 17px; padding: 14px; border: 1px solid #f0e6e3; border-radius: 12px; background: #fcf7f5; color: #6b6069; font: italic 13px/1.55 Georgia, serif; text-align: left; }
+    .speech::before { position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; content: ""; transform: rotate(45deg); border-top: 1px solid #f0e6e3; border-left: 1px solid #f0e6e3; background: #fcf7f5; }
+    .primary-btn, .quiet-btn { width: 100%; min-height: 42px; border: 0; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 750; transition: transform .18s, background .2s; }
+    .primary-btn { background: #a95673; color: white; box-shadow: 0 6px 16px #a956732c; }
+    .primary-btn:hover { transform: translateY(-2px); background: #914660; }
+    .quiet-btn { margin-top: 8px; border: 1px solid #eee3e1; background: #fff; color: #7d7078; }
+    .quiet-btn:hover { background: #fcf5f5; }
+    .button-row { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .button-row .quiet-btn { margin-top: 0; }
+    .footer-note { margin: auto 0 0; padding-top: 20px; color: #a39aa0; font-size: 10px; }
+
+    .overlay { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 18px; background: #1d1924a8; backdrop-filter: blur(7px); }
+    .overlay[hidden] { display: none; }
+    .dialog { position: relative; width: min(440px, 100%); padding: 30px; border: 1px solid #f4e8e7; border-radius: 20px; background: #fffaf7; color: var(--ink); box-shadow: 0 24px 80px #15111a55; text-align: center; animation: arrive .25s ease-out; }
+    @keyframes arrive { from { transform: translateY(8px) scale(.98); opacity: 0; } }
+    .dialog h2 { margin: 10px 0 8px; font: 500 26px Georgia, serif; }
+    .dialog p { color: #756a73; font: 14px/1.65 Georgia, serif; }
+    .dialog .primary-btn { margin-top: 9px; }
+    .dialog .quiet-btn { margin-top: 9px; }
+    .page-preview { position: relative; width: 59px; height: 75px; margin: 0 auto; padding-top: 12px; transform: rotate(4deg); border: 1px solid #eee2d5; background: repeating-linear-gradient(#fffdf7 0 12px, #eee8df 13px 14px); color: #a85a72; box-shadow: 2px 4px 10px #4a2d3020; font: 700 11px Georgia, serif; }
+    .page-preview.gory { border-color: #9c5260; background-color: #fffaf6; background-image: radial-gradient(ellipse at 73% 24%, #752336 0 3px, transparent 4px), radial-gradient(ellipse at 20% 66%, #a63848 0 4px, transparent 5px), radial-gradient(ellipse at 82% 74%, #812539 0 2px, transparent 3px), repeating-linear-gradient(#fffdf7 0 12px, #eee8df 13px 14px); color: #762336; box-shadow: 0 0 0 2px #8f334622, 2px 5px 13px #32161e55; }
+    .page-preview.gory::after { position: absolute; top: 37px; left: 25px; width: 22px; height: 7px; transform: rotate(-35deg); border-radius: 80% 15%; background: linear-gradient(90deg, transparent, #842d41bd, transparent); content: ""; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+
+    body.horror { color: #ece5e9; background: radial-gradient(ellipse at 50% 40%, #302635 0, #18151e 75%); }
+    body.horror .panel { border-color: #423742; background: #27222beF; box-shadow: 0 18px 55px #0005; }
+    body.horror .room { border-color: #4a3c4a; filter: saturate(.48) brightness(.66); }
+    body.horror .room-darkness { opacity: 1; background: radial-gradient(ellipse at 47% 54%, transparent 8%, #17141e55 52%, #17141eaf 100%); }
+    body.horror .shadow-figure { opacity: .9; animation: breathe 5s ease-in-out infinite; }
+    body.horror .paper-item { color: #aaa0ad; }
+    body.horror .paper-item.found { color: #ece5e9; }
+    body.horror .progress-copy strong, body.horror .room-heading h2 { color: #f5edf0; }
+    body.horror .hint-card, body.horror .speech { border-color: #493944; background: #302833; color: #d3c6d1; }
+    body.horror .hint-title { color: #dd9db1; }
+    body.horror .hint-copy { color: #cabdc8; }
+    body.horror .speech::before { border-color: #493944; background: #302833; }
+    body.horror .journal-intro, body.horror .lisa-sub, body.horror .session-label, body.horror .room-heading span { color: #b3a5b1; }
+    body.horror .brand-mark { border-color: #58404d; background: #302833; color: #e6a3b8; }
+    body.horror .paper-icon { border-color: #4b3b48; background: #302833; color: #c7b9c5; }
+    body.horror .paper-item.found .paper-icon { border-color: #815167; background: #3a2934; color: #efa9bf; }
+    body.horror .progress-track { background: #493c48; }
+    body.horror .footer-note { color: #a79aa7; }
+    body.horror .primary-btn { background: #874c68; }
+
+    @media (max-width: 1050px) {
+      .shell { padding: 22px; }
+      .layout { grid-template-columns: minmax(190px, 230px) minmax(370px, 1fr); }
+      .lisa-card { grid-column: 1 / -1; display: grid; grid-template-columns: 95px 1fr 1fr; gap: 12px 18px; text-align: left; }
+      .portrait-wrap { grid-row: span 2; width: 95px; height: 112px; border-radius: 55px 55px 15px 15px; }
+      .portrait-wrap svg { width: 95px; height: 112px; }
+      .lisa-card h2 { align-self: end; margin: 0; }
+      .lisa-sub { align-self: start; }
+      .speech { grid-row: span 2; grid-column: 3; margin: 0; }
+      .lisa-card > .primary-btn, .lisa-card > .button-row { grid-column: 2; }
+      .footer-note { display: none; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 16px 13px 25px; }
+      .topbar { margin-bottom: 21px; }
+      .session-label { max-width: 115px; text-align: right; }
+      .layout { grid-template-columns: 1fr; gap: 13px; }
+      .center { grid-row: 1; }
+      .room-heading { margin-top: 0; }
+      .room { min-height: 460px; }
+      .journal { grid-row: 2; padding: 20px; }
+      .paper-list { grid-template-columns: 1fr 1fr; }
+      .hint-card { margin-top: 15px; }
+      .lisa-card { grid-row: 3; }
+      .room-heading h2 { font-size: 19px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Little Lantern Studio</div>
+      <div class="session-label">A small story about being there for someone</div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel journal" aria-label="Lisa's paperwork">
+        <div class="eyebrow">Session notes · 08</div>
+        <h1>The Quiet Room</h1>
+        <p class="journal-intro">Lisa dropped her therapy papers. Help her find all ten.</p>
+        <div class="progress-copy"><span>Pages found</span><strong id="count">0 / 10</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Therapy pages found" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+          <div class="progress-fill" id="progress"></div>
+        </div>
+        <ol class="paper-list" id="paper-list" aria-label="Paperwork checklist"></ol>
+        <div class="hint-card">
+          <div class="hint-title">A note from Lisa</div>
+          <p class="hint-copy" id="hint">“I think I left the first one near the couch. Thank you for helping.”</p>
+        </div>
+      </aside>
+
+      <section class="center" aria-label="Explore the room">
+        <div class="room-heading">
+          <h2>Lisa's therapy room</h2><span id="room-status">Afternoon · quiet</span>
+        </div>
+        <div class="room" id="room">
+          <div class="wall"></div><div class="side-wall"></div><div class="floor"></div><div class="rug"></div>
+          <div class="window"><span class="sun"></span></div>
+          <div class="frame"><div class="frame-inner">✿</div></div>
+          <div class="lamp"></div><div class="clock">3:17</div>
+          <div class="couch"></div><div class="cushion"></div>
+          <div class="desk"></div><div class="desk-book"></div>
+          <div class="plant"><i class="leaf"></i><i class="leaf"></i><i class="leaf"></i><i class="leaf"></i><i class="plant-pot"></i></div>
+          <div class="mirror"></div><div class="vent"></div><div class="door"></div><div class="shadow-figure"></div>
+          <button class="hotspot easy" data-spot="couch" aria-label="Look by the couch">✉ Couch</button>
+          <button class="hotspot easy" data-spot="desk" aria-label="Look on the desk">✉ Desk</button>
+          <button class="hotspot easy" data-spot="lamp" aria-label="Look by the lamp">✉ Lamp</button>
+          <button class="hotspot easy" data-spot="plant" aria-label="Look by the plant">✉ Plant</button>
+          <button class="hotspot easy" data-spot="clock" aria-label="Look by the clock">✉ Clock</button>
+          <button class="hotspot late hidden" data-spot="mirror" aria-label="Look in the mirror">Look</button>
+          <button class="hotspot late hidden" data-spot="vent" aria-label="Look at the air vent">Look</button>
+          <button class="hotspot late hidden" data-spot="door" aria-label="Look by the door">Look</button>
+          <button class="hotspot late hidden" data-spot="frame" aria-label="Look behind the picture frame">Look</button>
+          <button class="hotspot late hidden" data-spot="shadow" aria-label="Look in the shadow">Look</button>
+          <div class="room-darkness"></div>
+          <div class="scene-caption"><span>Click a little paper to pick it up</span><span id="phase-caption">Nothing to worry about.</span></div>
+        </div>
+      </section>
+
+      <aside class="panel lisa-card" aria-label="Lisa">
+        <div class="portrait-wrap" aria-label="Illustration of Lisa">
+          <svg viewBox="0 0 160 190" role="img" aria-label="Lisa, a pink cat with brown hair">
+            <path d="M116 149c24-7 34 8 20 17-11 7-24 0-28 9-4 9 10 14 22 7" fill="none" stroke="#ef9fba" stroke-width="13" stroke-linecap="round"/>
+            <path fill="#edc0b0" d="M17 190c4-37 25-53 63-53s60 17 64 53z"/>
+            <path fill="#704534" d="M17 109C14 52 38 14 81 13c46-1 67 34 62 96l-5 53H21z"/>
+            <path fill="#f3a5bd" d="M31 84c0-38 17-62 50-62s50 24 50 62v41c-1 27-22 46-50 46s-49-19-50-46z"/>
+            <path fill="#f3a5bd" d="M32 63 26 15q1-8 9-3l29 23zm96 0 6-48q-1-8-9-3l-29 23z"/>
+            <path fill="#e987a8" d="m33 23 2-1 17 16-17 13zm94 0-2-1-17 16 17 13z"/>
+            <path fill="#704534" d="M31 83c-12-34 2-72 34-78 3 19-1 28-12 40 23-5 40-17 55-32 15 10 24 27 23 48-15-10-25-23-30-35-14 24-37 44-70 57z"/>
+            <path fill="#704534" d="M38 61C19 72 15 98 21 117l14 5zm84 0c19 11 23 37 17 56l-14 5z"/>
+            <path fill="#ffe5b6" d="M39 101c5-14 18-21 31-18 10 3 15 12 16 24-2 19-13 30-28 29-16-2-24-17-19-35zm44 6c2-12 9-21 20-24 13-3 26 5 31 18 5 18-3 33-18 35-16 2-30-10-33-29z"/>
+            <ellipse cx="67" cy="112" rx="8" ry="15" fill="#40251e"/><ellipse cx="103" cy="112" rx="8" ry="15" fill="#40251e"/>
+            <circle cx="69" cy="106" r="3" fill="white"/><circle cx="105" cy="106" r="3" fill="white"/>
+            <path d="M77 139q3-4 6 0 3-4 6 0-3 5-6 7-3-2-6-7z" fill="#8d4860"/>
+            <path d="M80 147q-5 6-11 0m14 0q5 6 11 0" fill="none" stroke="#704534" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M43 136 25 131m18 10-19 2m94-7 18-5m-18 10 19 2" fill="none" stroke="#a65c75" stroke-width="1.5" stroke-linecap="round"/>
+            <path fill="#f3a5bd" d="M35 155q45 14 90 0l11 35H24z"/>
+            <path fill="#f8c1d2" d="M35 162q45 12 90 0l6 12q-48 18-100 0z"/>
+          </svg>
+        </div>
+        <div><h2>Lisa</h2><div class="lisa-sub" id="lisa-sub">A little nervous, but glad you're here</div></div>
+        <p class="speech" id="speech" aria-live="polite">“Oh! My papers. I must have dropped them. Would you help me look?”</p>
+        <button class="primary-btn" id="talk-btn" hidden>Talk to Lisa</button>
+        <p class="footer-note">Take your time. You can leave whenever you like.</p>
+      </aside>
+    </div>
+    <p class="sr-only" id="announcer" aria-live="assertive"></p>
+  </main>
+
+  <div class="overlay" id="dialog-overlay" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-copy">
+      <div class="eyebrow" id="dialog-kicker">A page from Lisa's notes</div>
+      <div id="dialog-art" class="page-preview" aria-hidden="true">NOTE</div>
+      <h2 id="dialog-title">You found a page</h2>
+      <p id="dialog-copy"></p>
+      <div id="dialog-actions"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const pages = [
+        { place: "couch", title: "The soft place", hint: "“One might have slipped beside the couch cushion.”", note: "A soft place can be somewhere you rest, not somewhere you have to hide." },
+        { place: "desk", title: "A little list", hint: "“Maybe I left one on the desk with my book.”", note: "Today I remembered three things I did well. They were small, but they counted." },
+        { place: "lamp", title: "Warm light", hint: "“I was sitting by the lamp when I wrote this one.”", note: "When everything feels too big, I can start with one small, kind thing." },
+        { place: "plant", title: "Growing slowly", hint: "“Could there be one by the plant? I like that it keeps growing.”", note: "Getting better isn't a straight line. The plant doesn't apologize for winter." },
+        { place: "clock", title: "Right now", hint: "“The clock is a little fast. I was here just a minute ago.”", note: "I can come back to this moment. I am here. I am safe enough, right now." },
+        { place: "mirror", title: "Not quite right", hint: "“That mirror always makes the room look a little different.”", note: "There was someone behind me in the mirror. I turned around. No one was there." },
+        { place: "vent", title: "A whisper", hint: "“I thought I heard my name from somewhere in the wall.”", note: "The vent breathed my name. The building is old, I wrote. Old buildings make sounds." },
+        { place: "door", title: "The hallway", hint: "“The door was closed when I came in, wasn't it?”", note: "I heard footsteps stop outside. The handle turned once. Nobody came in." },
+        { place: "frame", title: "Someone familiar", hint: "“I don't remember that picture being crooked.”", note: "The picture is of this room. There is a person in it, standing where I am standing now." },
+        { place: "shadow", title: "The last page", hint: "“It's all right. You can take your time. I'm not going anywhere.”", note: "I am not alone in this room. It keeps saying so. I want to believe the kind voice instead." }
+      ];
+      const compliments = [
+        "You have a really kind smile.",
+        "I like how thoughtful you are.",
+        "You're brave, and you deserve to feel proud of yourself."
+      ];
+      const found = new Set();
+      const list = document.querySelector("#paper-list");
+      const overlay = document.querySelector("#dialog-overlay");
+      const actions = document.querySelector("#dialog-actions");
+      let priorFocus = null;
+      let complimented = false;
+      let talked = false;
+
+      pages.forEach((page, index) => {
+        const item = document.createElement("li");
+        item.className = "paper-item";
+        item.id = `paper-${index}`;
+        item.innerHTML = `<span class="paper-icon" aria-hidden="true">—</span><span>Page ${String(index + 1).padStart(2, "0")}</span>`;
+        list.append(item);
+      });
+
+      function showDialog({ kicker, title, copy, art = "NOTE", artClass = "", buttons }) {
+        priorFocus = document.activeElement;
+        document.querySelector("#dialog-kicker").textContent = kicker;
+        document.querySelector("#dialog-title").textContent = title;
+        document.querySelector("#dialog-copy").textContent = copy;
+        const dialogArt = document.querySelector("#dialog-art");
+        dialogArt.className = `page-preview ${artClass}`;
+        dialogArt.textContent = art;
+        actions.replaceChildren();
+        buttons.forEach(({ label, className = "primary-btn", action }) => {
+          const button = document.createElement("button");
+          button.className = className;
+          button.textContent = label;
+          button.addEventListener("click", action, { once: true });
+          actions.append(button);
+        });
+        overlay.hidden = false;
+        actions.querySelector("button")?.focus();
+      }
+
+      function closeDialog() {
+        overlay.hidden = true;
+        priorFocus?.focus();
+      }
+
+      function updateProgress() {
+        const count = found.size;
+        document.querySelector("#count").textContent = `${count} / 10`;
+        document.querySelector("#progress").style.width = `${count * 10}%`;
+        document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", count);
+        document.querySelector("#announcer").textContent = `Page ${count} of 10 found.`;
+        pages.forEach((_, index) => {
+          if (!found.has(index)) return;
+          const item = document.querySelector(`#paper-${index}`);
+          item.classList.add("found");
+          item.querySelector(".paper-icon").textContent = "✓";
+        });
+        const nextPage = pages[count];
+        document.querySelector("#hint").textContent = nextPage?.hint ?? "“You found them all. I think… I think I'm ready to talk.”";
+      }
+
+      function enterHorror() {
+        document.body.classList.add("horror");
+        document.querySelector("#room-status").textContent = "Evening · something is here";
+        document.querySelector("#phase-caption").textContent = "The room feels different now.";
+        document.querySelector("#speech").textContent = "“That’s strange… I thought there were only five. Did you hear that?”";
+        document.querySelector("#lisa-sub").textContent = "She doesn't want to be alone";
+        document.querySelectorAll(".hotspot.late").forEach(button => button.classList.remove("hidden"));
+        document.querySelector("#announcer").textContent = "The room has changed. Five more pages have appeared.";
+      }
+
+      function collect(index) {
+        if (found.has(index)) return;
+        found.add(index);
+        const page = pages[index];
+        document.querySelector(`.hotspot[data-spot="${page.place}"]`).classList.add("collected");
+        updateProgress();
+        if (countIsFive()) {
+          enterHorror();
+          showDialog({
+            kicker: "The room has changed",
+            title: "That wasn't the last page.",
+            copy: "The light flickers. Somewhere behind the wall, something gives a slow, careful knock. Five more pages have appeared.",
+            art: "…",
+            buttons: [{ label: "Keep looking", action: closeDialog }]
+          });
+        } else if (found.size === 10) {
+          document.querySelector("#talk-btn").hidden = false;
+          document.querySelector("#speech").textContent = "“You found all of them. Thank you for staying with me.”";
+          document.querySelector("#lisa-sub").textContent = "She looks relieved";
+          showDialog({
+            kicker: "Page 10 of 10 · the last page",
+            title: "The last page",
+            copy: `“${page.note}” A dark red, hand-shaped smear marks the corner. The shadow has gone quiet. Lisa is waiting.`,
+            art: "10 / 10",
+            artClass: "gory",
+            buttons: [{ label: "Take the papers to Lisa", action: () => { closeDialog(); talkToLisa(); } }]
+          });
+        } else {
+          showDialog({
+            kicker: `Page ${String(index + 1).padStart(2, "0")} of 10`,
+            title: page.title,
+            copy: page.note,
+            buttons: [{ label: "Keep looking", action: closeDialog }]
+          });
+        }
+      }
+      function countIsFive() { return found.size === 5; }
+
+      document.querySelectorAll(".hotspot").forEach(button => {
+        button.addEventListener("click", () => {
+          const index = pages.findIndex(page => page.place === button.dataset.spot);
+          if (index < 0 || found.has(index)) return;
+          if (index >= 5 && found.size < 5) return;
+          collect(index);
+        });
+      });
+
+      function talkToLisa() {
+        if (talked) {
+          openConversation();
+          return;
+        }
+        talked = true;
+        openConversation();
+      }
+
+      function openConversation() {
+        if (!complimented) {
+          showDialog({
+            kicker: "A quiet moment",
+            title: "Lisa wants to talk",
+            copy: "“Thank you for helping me. I was scared, but you stayed. Is there something you'd like to say?”",
+            buttons: [
+              { label: compliments[0], className: "quiet-btn", action: () => giveCompliment(compliments[0]) },
+              { label: compliments[1], className: "quiet-btn", action: () => giveCompliment(compliments[1]) },
+              { label: compliments[2], className: "quiet-btn", action: () => giveCompliment(compliments[2]) },
+              { label: "Just listen", className: "quiet-btn", action: () => { closeDialog(); document.querySelector("#speech").textContent = "“I'm glad you listened. I think I can make it home from here.”"; } }
+            ]
+          });
+        } else {
+          showDialog({
+            kicker: "A quiet moment",
+            title: "Thank you for being kind.",
+            copy: "“I feel a little less alone now. Would you like a hug?”",
+            buttons: [
+              { label: "Yes, a hug sounds nice", action: acceptHug },
+              { label: "Maybe another time", className: "quiet-btn", action: () => { closeDialog(); document.querySelector("#speech").textContent = "“Of course. Thank you for asking, and for being here.”"; } }
+            ]
+          });
+        }
+      }
+
+      function giveCompliment(text) {
+        complimented = true;
+        document.querySelector("#speech").textContent = `“${text} That means a lot. Would you like a hug?”`;
+        showDialog({
+          kicker: "Lisa smiles",
+          title: "That means a lot to her.",
+          copy: `“${text} I don't hear that every day. Would you like a hug?”`,
+          buttons: [
+            { label: "Yes, a hug sounds nice", action: acceptHug },
+            { label: "Maybe another time", className: "quiet-btn", action: () => { closeDialog(); document.querySelector("#speech").textContent = "“Of course. Thank you for asking, and for being here.”"; } }
+          ]
+        });
+      }
+
+      function acceptHug() {
+        closeDialog();
+        document.querySelector("#speech").textContent = "“I'm glad you asked. Thank you for being gentle with me.”";
+        document.querySelector("#lisa-sub").textContent = "A hug, given freely";
+        document.querySelector(".portrait-wrap").classList.add("hug");
+        showDialog({
+          kicker: "A warm goodbye",
+          title: "A hug, if you want one.",
+          copy: "Lisa gives you a gentle hug. For a moment, the room feels warm and ordinary again.",
+          art: "♡",
+          buttons: [{ label: "Stay a little longer", action: closeDialog }]
+        });
+      }
+
+      document.querySelector("#talk-btn").addEventListener("click", talkToLisa);
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !overlay.hidden) closeDialog();
+        if (event.key === "Tab" && !overlay.hidden) {
+          const focusable = [...overlay.querySelectorAll("button")];
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      });
+
+      overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeDialog();
+      });
+    })();
+  </script>
+</body>
+</html>
